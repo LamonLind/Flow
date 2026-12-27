@@ -1,6 +1,8 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
 import io.github.aedev.flow.data.lyrics.LyricsEntry
+import io.github.aedev.flow.data.lyrics.WordTimestamp
+import io.github.aedev.flow.ui.components.musicplayer.lyrics.findExactLyricLineIndex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -9,9 +11,9 @@ import org.junit.Test
 
 class NowPlayingLyricLineTest {
     @Test
-    fun `the line has room everywhere but beside the lyrics pane, and only when switched on`() {
+    fun `the line has room in every player layout when switched on`() {
         MusicPlayerLayout.entries.forEach { layout ->
-            assertEquals("$layout", layout != MusicPlayerLayout.WIDE, lyricLineHasRoom(true, layout))
+            assertTrue("$layout", lyricLineHasRoom(true, layout))
             assertFalse("$layout", lyricLineHasRoom(false, layout))
         }
     }
@@ -61,6 +63,31 @@ class NowPlayingLyricLineTest {
     fun `a song with nothing left to sing has no line`() {
         assertNull(lyricLineLines(emptyList(), 0))
         assertNull(lyricLineLines(listOf(LyricsEntry(time = 0, text = "Synced by Someone")), 0))
+    }
+
+    @Test
+    fun `loading lyrics never leaves the previous line visible`() {
+        assertNull(lyricLineLines(listOf(LyricsEntry(time = 0, text = "old line")), offsetMs = 0, isLoading = true))
+    }
+
+    @Test
+    fun `the active line follows its exact timestamp without an early lead`() {
+        val lines =
+            listOf(
+                LyricsEntry(time = 1_000, text = "first"),
+                LyricsEntry(time = 2_500, text = "second"),
+            )
+        assertEquals(-1, findExactLyricLineIndex(lines, 999))
+        assertEquals(0, findExactLyricLineIndex(lines, 1_000))
+        assertEquals(0, findExactLyricLineIndex(lines, 2_499))
+        assertEquals(1, findExactLyricLineIndex(lines, 2_500))
+    }
+
+    @Test
+    fun `word timestamps are kept as supplied`() {
+        val words = listOf(WordTimestamp(text = "hello", startTime = 1_200, endTime = 1_650))
+        val line = lyricLineLines(listOf(LyricsEntry(time = 1_000, text = "hello", words = words)), offsetMs = 0)
+        assertEquals(words, line?.lines?.single()?.words)
     }
 
     @Test

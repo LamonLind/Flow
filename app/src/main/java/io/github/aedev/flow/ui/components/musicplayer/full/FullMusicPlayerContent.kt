@@ -238,7 +238,7 @@ internal fun FullMusicPlayerContent(
                 active = lyricLineActive(isPlayerSheetExpanded, showLyricsSheet || lyricsInPlaceShown, playerCovered, videoShowing),
                 showLine = !lyricsInPlaceShown,
                 color = lyricsAccent,
-                onClick = onLyricsButton,
+                onClick = openLyricsSheet,
             )
         val slots =
             nowPlayingSlots(
