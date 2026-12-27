@@ -120,7 +120,7 @@ internal fun FullPlayerLayouts(
                     panes,
                     immersive = immersive,
                     lyricLine = lyricLine,
-                    lyricLineSpace = measures.lyricLineSpace,
+                    reservedLyricLineSpace = measures.lyricLineSpace,
                     sidePane = sidePane,
                 )
             }
