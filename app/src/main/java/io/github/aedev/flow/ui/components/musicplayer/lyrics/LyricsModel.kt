@@ -124,27 +124,30 @@ internal fun findActiveLineIndices(
     position: Long,
 ): Set<Int> {
     val active = mutableSetOf<Int>()
-    val hasWordTimings = lines.any { !it.words.isNullOrEmpty() }
+    var hasWordTimings = false
+    var firstMainTime: Long? = null
+    var hasMultipleMainTimes = false
+    for (line in lines) {
+        if (!line.words.isNullOrEmpty()) hasWordTimings = true
+        if (!line.isBackground) {
+            if (firstMainTime == null) {
+                firstMainTime = line.time
+            } else if (line.time != firstMainTime) {
+                hasMultipleMainTimes = true
+            }
+        }
+    }
+    if (!hasMultipleMainTimes) return active
 
-    val distinctMainTimes =
-        lines
-            .asSequence()
-            .filter { !it.isBackground }
-            .map { it.time }
-            .distinct()
-            .take(3)
-            .toList()
-    if (distinctMainTimes.size < 2) return active
-
+    var nextDistinctTimeIndex = 1
     for (index in lines.indices) {
         val line = lines[index]
         if (line.time > position) break
-        val nextStart =
-            (index + 1 until lines.size)
-                .asSequence()
-                .map { lines[it].time }
-                .firstOrNull { it > line.time }
-                ?: Long.MAX_VALUE
+        if (nextDistinctTimeIndex <= index) nextDistinctTimeIndex = index + 1
+        while (nextDistinctTimeIndex < lines.size && lines[nextDistinctTimeIndex].time <= line.time) {
+            nextDistinctTimeIndex++
+        }
+        val nextStart = lines.getOrNull(nextDistinctTimeIndex)?.time ?: Long.MAX_VALUE
         val lineEndMs = if (line.text.isBlank()) nextStart else wordsEndBefore(line, nextStart) ?: nextStart
         if (position <= lineEndMs) active.add(index)
     }

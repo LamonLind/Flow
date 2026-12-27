@@ -99,6 +99,19 @@ class LyricsPanelStateTest {
     }
 
     @Test
+    fun `active lines handle duplicate timestamps without extending their lyric interval`() {
+        val duplicateTimeLines =
+            listOf(
+                LyricsEntry(1_000L, "main"),
+                LyricsEntry(1_000L, "(echo)", isBackground = true),
+                LyricsEntry(3_000L, "next"),
+            )
+
+        assertThat(findActiveLineIndices(duplicateTimeLines, 1_500L)).containsExactly(0, 1)
+        assertThat(findActiveLineIndices(duplicateTimeLines, 3_001L)).containsExactly(2)
+    }
+
+    @Test
     fun `rows are laid out from the active row with gaps only before main lines`() {
         val items =
             listOf(

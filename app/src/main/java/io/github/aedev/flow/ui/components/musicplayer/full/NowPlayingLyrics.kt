@@ -28,7 +28,6 @@ import io.github.aedev.flow.ui.components.musicplayer.lyrics.LyricsMenuModel
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.LyricsMenuState
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.LyricsSyncOffsetRow
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.MusicLyricsSheet
-import io.github.aedev.flow.ui.components.musicplayer.lyrics.PANE_LYRICS_TEXT_SIZE
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.lyricsTextAlignFor
 import io.github.aedev.flow.ui.screens.music.MusicPlayerUiState
 import io.github.aedev.flow.ui.screens.music.MusicPlayerViewModel
@@ -159,7 +158,8 @@ internal fun NowPlayingLyricsPane(
         active = active,
         isPlaying = uiState.isPlaying,
         backdropColor = backdropColor,
-        baseTextSize = PANE_LYRICS_TEXT_SIZE,
+        baseTextSize = uiState.inlineLyricsTextSize,
+        onInlineTextSizeAdjust = viewModel::adjustInlineLyricsTextSize,
         display = uiState.lyricsDisplay(),
         modifier = Modifier.fillMaxSize(),
     )

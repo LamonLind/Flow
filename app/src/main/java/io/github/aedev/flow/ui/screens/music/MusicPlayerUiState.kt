@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.screens.music
 
+import io.github.aedev.flow.data.local.DEFAULT_INLINE_LYRICS_TEXT_SIZE
 import io.github.aedev.flow.data.local.LYRICS_ALIGN_CENTER
 import io.github.aedev.flow.data.local.LyricsAnimationStyle
 import io.github.aedev.flow.data.local.LyricsBackgroundStyle
@@ -33,6 +34,7 @@ data class MusicPlayerUiState(
     val lyricsProviderName: String = "",
     val lyricsSyncOffsetMs: Long = 0L,
     val lyricsTextAlign: String = LYRICS_ALIGN_CENTER,
+    val inlineLyricsTextSize: Float = DEFAULT_INLINE_LYRICS_TEXT_SIZE,
     val lyricsShowTranslation: Boolean = true,
     val lyricsShowRomanization: Boolean = true,
     val lyricsAutoRomanize: Boolean = false,

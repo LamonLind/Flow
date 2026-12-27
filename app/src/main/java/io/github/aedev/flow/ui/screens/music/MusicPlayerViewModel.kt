@@ -130,6 +130,11 @@ class MusicPlayerViewModel
                     _uiState.update { it.copy(lyricsTextAlign = align) }
                 }
             }
+            viewModelScope.launch {
+                playerPreferences.inlineLyricsTextSize.collect { size ->
+                    _uiState.update { it.copy(inlineLyricsTextSize = size) }
+                }
+            }
             radioSwitch.observe()
         }
 
@@ -569,6 +574,12 @@ class MusicPlayerViewModel
         fun resetLyricsSyncOffset() = lyrics.resetSyncOffset()
 
         fun setLyricsTextAlign(align: String) = lyrics.setTextAlign(align)
+
+        fun adjustInlineLyricsTextSize(steps: Int) {
+            viewModelScope.launch {
+                playerPreferences.adjustInlineLyricsTextSize(steps)
+            }
+        }
 
         fun setLyricsShowTranslation(show: Boolean) = lyrics.setShowTranslation(show)
 

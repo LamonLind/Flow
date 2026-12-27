@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -211,7 +212,11 @@ internal fun KaraokeLine(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val widthPx = constraints.maxWidth
+        val widthPx =
+            remember(text, style, constraints.maxWidth) {
+                val naturalWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else measurer.measure(text, style).size.width
+                karaokeLayoutWidth(constraints.maxWidth, naturalWidth)
+            }
         val layout =
             remember(text, widthPx, style) {
                 measurer.measure(
@@ -244,6 +249,7 @@ internal fun KaraokeLine(
                     Shadow(color = sungColor.copy(alpha = glowAlpha * (level + 1f) / GLOW_LEVELS), blurRadius = glowPx)
                 }
             }
+
         val cadenceInk =
             remember(sungColor, unsungColor, feather, glows, letterMotion) {
                 if (!cadence) {
@@ -262,6 +268,7 @@ internal fun KaraokeLine(
                     )
                 }
             }
+
         val frame = remember { CadenceFrame() }
         val anchor =
             remember(layout, style) {
@@ -271,7 +278,7 @@ internal fun KaraokeLine(
         Canvas(
             modifier =
                 Modifier
-                    .fillMaxWidth()
+                    .width(with(density) { layout.size.width.toDp() })
                     .height(with(density) { layout.size.height.toDp() })
                     .semantics { this.text = AnnotatedString(text) },
         ) {

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import io.github.aedev.flow.data.local.DEFAULT_INLINE_LYRICS_TEXT_SIZE
 
 /** Upright tablets keep the phone column, centred at this width. */
 private val PortraitLargeMaxWidth = 600.dp
@@ -26,6 +27,7 @@ private val SmallestArtwork = 160.dp
 internal class FullPlayerMeasures(
     val bottomInset: Dp,
     val artworkSize: Dp,
+    val lyricLineSpace: Dp,
 )
 
 /** The cover's side in a window of [maxWidth] x [maxHeight]: what the title, the controls and the bars leave it. */
@@ -35,6 +37,7 @@ internal fun fullPlayerMeasures(
     maxHeight: Dp,
     layout: MusicPlayerLayout,
     lyricLineRoom: Boolean,
+    inlineLyricsTextSize: Float = DEFAULT_INLINE_LYRICS_TEXT_SIZE,
 ): FullPlayerMeasures {
     // A camera cutout counts as well as the bars: on a flip phone's cover screen it can sit where the buttons go (#2749).
     val bottomInset =
@@ -47,13 +50,14 @@ internal fun fullPlayerMeasures(
             .union(WindowInsets.displayCutout)
             .asPaddingValues()
             .calculateTopPadding()
-    val reservedHeight =
-        topInset + 56.dp + 32.dp + 32.dp + 20.dp + 72.dp + 64.dp + lyricLineSpace(lyricLineRoom) + bottomInset
+    val lyricSpace = lyricLineSpace(lyricLineRoom, inlineLyricsTextSize)
+    val reservedHeight = topInset + 56.dp + 32.dp + 32.dp + 20.dp + 72.dp + 64.dp + lyricSpace + bottomInset
     val columnWidth = if (layout == MusicPlayerLayout.PORTRAIT_LARGE) min(maxWidth, PortraitLargeMaxWidth) else maxWidth
     val artworkMaxWidth = columnWidth - (PlayerHorizontalPadding * 2)
     return FullPlayerMeasures(
         bottomInset = bottomInset,
         artworkSize = min(maxHeight - reservedHeight, artworkMaxWidth).coerceAtLeast(SmallestArtwork),
+        lyricLineSpace = lyricSpace,
     )
 }
 
@@ -111,7 +115,14 @@ internal fun FullPlayerLayouts(
             }
 
             MusicPlayerLayout.WIDE -> {
-                WidePlayerLayout(slots, panes, immersive = immersive, lyricLine = lyricLine, sidePane = sidePane)
+                WidePlayerLayout(
+                    slots,
+                    panes,
+                    immersive = immersive,
+                    lyricLine = lyricLine,
+                    reservedLyricLineSpace = measures.lyricLineSpace,
+                    sidePane = sidePane,
+                )
             }
         }
     }
