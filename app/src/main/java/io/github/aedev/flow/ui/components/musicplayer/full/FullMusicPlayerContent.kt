@@ -175,7 +175,7 @@ internal fun FullMusicPlayerContent(
         modifier = Modifier.fillMaxSize().musicPlayerKeyboardShortcuts(isPlayerSheetExpanded && !sheets.sleepTimer, viewModel),
     ) {
         val lyricLineRoom = lyricLineHasRoom(lyricLine, layout)
-        val measures = fullPlayerMeasures(maxWidth, maxHeight, layout, lyricLineRoom)
+        val measures = fullPlayerMeasures(maxWidth, maxHeight, layout, lyricLineRoom, uiState.inlineLyricsTextSize)
         val bottomInsetPx = with(density) { measures.bottomInset.toPx() }
 
         val queueState =
@@ -239,6 +239,7 @@ internal fun FullMusicPlayerContent(
                 showLine = !lyricsInPlaceShown,
                 color = lyricsAccent,
                 onClick = openLyricsSheet,
+                textSizeSp = uiState.inlineLyricsTextSize,
             )
         val slots =
             nowPlayingSlots(

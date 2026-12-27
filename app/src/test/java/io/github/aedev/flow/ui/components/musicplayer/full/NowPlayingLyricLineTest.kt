@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.components.musicplayer.full
 
+import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.data.lyrics.LyricsEntry
 import io.github.aedev.flow.data.lyrics.WordTimestamp
 import io.github.aedev.flow.ui.components.musicplayer.lyrics.findExactLyricLineIndex
@@ -93,5 +94,7 @@ class NowPlayingLyricLineTest {
     @Test
     fun `the line keeps room for two rows and its gap above the title`() {
         assertEquals(60f, PlayerLyricLineSpace.value)
+        assertEquals(84f, wrappedLyricLineSpace(36.dp).value)
+        assertEquals(117.6f, wrappedLyricLineSpace(52.8f.dp).value, 0.01f)
     }
 }

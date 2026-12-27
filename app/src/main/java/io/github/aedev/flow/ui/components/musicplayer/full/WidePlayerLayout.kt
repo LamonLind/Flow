@@ -71,6 +71,7 @@ internal fun WidePlayerLayout(
     panes: PlayerPanes,
     immersive: Boolean,
     lyricLine: (@Composable (Modifier) -> Unit)?,
+    lyricLineSpace: Dp,
     sidePane: @Composable (Modifier) -> Unit,
 ) {
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -131,7 +132,7 @@ private fun WideMainPane(
     BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val sideBySide = maxWidth >= maxHeight * 1.1f
         if (sideBySide) {
-            val detailsHeight = if (lyricLine != null) lyricLineSpace(hasRoom = true) + MainPaneRowGap else 0.dp
+            val detailsHeight = if (lyricLine != null) lyricLineSpace + MainPaneRowGap else 0.dp
             val artworkSize = min(maxHeight - detailsHeight, (maxWidth - MainPaneGap) / 2).coerceAtLeast(0.dp)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -143,7 +144,7 @@ private fun WideMainPane(
             }
         } else {
             val detailsHeight =
-                StackedDetailsHeight + if (lyricLine != null) lyricLineSpace(hasRoom = true) + MainPaneRowGap else 0.dp
+                StackedDetailsHeight + if (lyricLine != null) lyricLineSpace + MainPaneRowGap else 0.dp
             val artworkSize = min(maxWidth, maxHeight - detailsHeight).coerceAtLeast(0.dp)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

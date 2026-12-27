@@ -57,6 +57,7 @@ internal fun PlayerLyricLine(
     val style =
         titleStyle.copy(
             fontSize = fontSize ?: titleStyle.fontSize,
+            lineHeight = fontSize?.times(1.2f) ?: titleStyle.lineHeight,
             fontWeight = FontWeight.Bold,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
             textAlign = textAlign,

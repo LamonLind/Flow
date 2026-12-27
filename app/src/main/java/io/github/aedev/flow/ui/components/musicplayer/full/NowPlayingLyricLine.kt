@@ -44,15 +44,19 @@ internal fun lyricLineHasRoom(
 
 /** The reserved space stays in the artwork measure even though the row now sits under the artist. */
 @Composable
-internal fun lyricLineSpace(hasRoom: Boolean): Dp {
+internal fun lyricLineSpace(
+    hasRoom: Boolean,
+    textSizeSp: Float = DEFAULT_INLINE_LYRICS_TEXT_SIZE,
+): Dp {
     if (!hasRoom) return 0.dp
-    val fontLineHeight =
+    val lineHeight =
         with(LocalDensity.current) {
-            MaterialTheme.typography.titleMedium.lineHeight
-                .toDp()
+            (textSizeSp.sp * 1.2f).toDp()
         }
-    return maxOf(PlayerLyricLineSpace, fontLineHeight + 12.dp)
+    return wrappedLyricLineSpace(lineHeight)
 }
+
+internal fun wrappedLyricLineSpace(lineHeight: Dp): Dp = maxOf(PlayerLyricLineSpace, lineHeight * 2 + 12.dp)
 
 /** The line follows the song only while someone can see it: not collapsed, not under the lyrics, the queue or a video. */
 internal fun lyricLineActive(
@@ -87,9 +91,12 @@ internal fun nowPlayingLyricLineSlot(
     showLine: Boolean,
     color: Color,
     onClick: () -> Unit,
+    textSizeSp: Float,
 ): (@Composable (Modifier) -> Unit)? =
     if (hasRoom) {
-        { modifier -> NowPlayingLyricLine(viewModel, isPlaying, positionState, active, showLine, color, onClick, modifier) }
+        { modifier ->
+            NowPlayingLyricLine(viewModel, isPlaying, positionState, active, showLine, color, onClick, textSizeSp, modifier)
+        }
     } else {
         null
     }
@@ -107,16 +114,16 @@ internal fun NowPlayingLyricLine(
     showLine: Boolean,
     color: Color,
     onClick: () -> Unit,
+    textSizeSp: Float,
     modifier: Modifier = Modifier,
 ) {
     val lines by rememberLyricLineLines(viewModel)
     val positionKey by rememberLyricLinePositionKey(positionState)
-    val inlineTextSize by rememberInlineLyricsTextSize(viewModel)
     val shown = lines?.takeIf { showLine }
     Box(
         modifier =
             modifier
-                .height(lyricLineSpace(hasRoom = true))
+                .height(lyricLineSpace(hasRoom = true, textSizeSp = textSizeSp))
                 .fillMaxWidth()
                 .clickable(
                     enabled = shown != null,
@@ -137,10 +144,10 @@ internal fun NowPlayingLyricLine(
                 color = color,
                 unsungColor = MaterialTheme.colorScheme.onSurface,
                 lineLevelHighlight = true,
-                singleLineMarquee = true,
+                singleLineMarquee = false,
                 slideOnChange = true,
                 textAlign = TextAlign.Center,
-                fontSize = inlineTextSize.sp,
+                fontSize = textSizeSp.sp,
             )
         }
     }
@@ -164,14 +171,3 @@ internal fun rememberLyricLineLines(viewModel: MusicPlayerViewModel): State<Sync
 @Composable
 internal fun rememberLyricLinePositionKey(positionState: State<Long>): State<Long> =
     remember(positionState) { derivedStateOf { positionState.value } }
-
-@Composable
-private fun rememberInlineLyricsTextSize(viewModel: MusicPlayerViewModel): State<Float> {
-    val textSizeFlow =
-        remember(viewModel) {
-            viewModel.uiState
-                .map { it.inlineLyricsTextSize }
-                .distinctUntilChanged()
-        }
-    return textSizeFlow.collectAsStateWithLifecycle(initialValue = DEFAULT_INLINE_LYRICS_TEXT_SIZE)
-}
