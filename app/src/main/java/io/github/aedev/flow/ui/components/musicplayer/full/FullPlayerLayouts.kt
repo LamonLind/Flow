@@ -111,7 +111,7 @@ internal fun FullPlayerLayouts(
             }
 
             MusicPlayerLayout.WIDE -> {
-                WidePlayerLayout(slots, panes, immersive = immersive, sidePane)
+                WidePlayerLayout(slots, panes, immersive = immersive, lyricLine = lyricLine, sidePane = sidePane)
             }
         }
     }

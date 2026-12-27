@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.data.lyrics.LyricsEntry
@@ -28,10 +29,10 @@ internal fun playerLyricLineEntries(entries: List<LyricsEntry>): List<LyricsEntr
 }
 
 /**
- * The line being sung, as the lock screen and the music player show it above the title: filled word
- * by word with the lyrics animation the user chose, crossfading from line to line and gone before the
- * first line, in breaks of five seconds or more and after the last line (#2439). [positionKey] moves
- * with the player's once-a-second position, so a seek is picked up within a second. Hosts pass the user's
+ * The line being sung, as the lock screen and the music player show it: filled word
+ * by word with the lyrics animation the user chose, moving between lines and gone before the
+ * first line, in breaks of five seconds or more and after the last line (#2439). [positionKey] follows
+ * the player's isolated position flow, so seeks are picked up without adding ticks to player UI state. Hosts pass the user's
  * Lyrics colour as [color].
  */
 @Composable
@@ -42,6 +43,11 @@ internal fun PlayerLyricLine(
     modifier: Modifier = Modifier,
     active: Boolean = true,
     color: Color = MaterialTheme.colorScheme.onSurface,
+    unsungColor: Color = color.copy(alpha = SYNCED_LINE_UNSUNG_ALPHA),
+    lineLevelHighlight: Boolean = false,
+    singleLineMarquee: Boolean = false,
+    slideOnChange: Boolean = false,
+    textAlign: TextAlign = TextAlign.Start,
     minHeight: Dp = PlayerLyricLineMinHeight,
     onSungChange: (Boolean) -> Unit = {},
 ) {
@@ -49,6 +55,7 @@ internal fun PlayerLyricLine(
         MaterialTheme.typography.titleMedium.copy(
             fontWeight = FontWeight.Bold,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
+            textAlign = textAlign,
         )
     SyncedLyricLine(
         lyrics = lyrics,
@@ -56,10 +63,15 @@ internal fun PlayerLyricLine(
         positionKey = positionKey,
         style = style,
         sungColor = color,
-        unsungColor = color.copy(alpha = SYNCED_LINE_UNSUNG_ALPHA),
+        unsungColor = unsungColor,
         modifier = modifier.fillMaxWidth().heightIn(min = minHeight),
         active = active,
         clearInGaps = true,
+        lineLevelHighlight = lineLevelHighlight,
+        singleLine = singleLineMarquee,
+        marquee = singleLineMarquee,
+        slideOnChange = slideOnChange,
+        exactLineTiming = lineLevelHighlight,
         onSungChange = onSungChange,
         empty = {},
     )

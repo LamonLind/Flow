@@ -70,6 +70,7 @@ internal fun WidePlayerLayout(
     slots: NowPlayingSlots,
     panes: PlayerPanes,
     immersive: Boolean,
+    lyricLine: (@Composable (Modifier) -> Unit)?,
     sidePane: @Composable (Modifier) -> Unit,
 ) {
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -89,6 +90,7 @@ internal fun WidePlayerLayout(
                     WideMainPane(
                         slots = slots,
                         immersive = immersive,
+                        lyricLine = lyricLine,
                         modifier = Modifier.padding(start = MainPanePadding, end = MainPanePadding, bottom = bottomInset + 16.dp),
                     )
                 }
@@ -106,6 +108,7 @@ internal fun WidePlayerLayout(
 private fun WideMainPane(
     slots: NowPlayingSlots,
     immersive: Boolean,
+    lyricLine: (@Composable (Modifier) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     if (immersive) {
@@ -115,6 +118,7 @@ private fun WideMainPane(
             slots.artwork(Modifier.matchParentSize())
             NowPlayingDetails(
                 slots = slots,
+                lyricLine = lyricLine,
                 modifier =
                     Modifier
                         .align(Alignment.BottomEnd)
@@ -127,23 +131,26 @@ private fun WideMainPane(
     BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val sideBySide = maxWidth >= maxHeight * 1.1f
         if (sideBySide) {
-            val artworkSize = min(maxHeight, (maxWidth - MainPaneGap) / 2)
+            val detailsHeight = if (lyricLine != null) lyricLineSpace(hasRoom = true) + MainPaneRowGap else 0.dp
+            val artworkSize = min(maxHeight - detailsHeight, (maxWidth - MainPaneGap) / 2).coerceAtLeast(0.dp)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(MainPaneGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 slots.artwork(Modifier.size(artworkSize))
-                NowPlayingDetails(slots, Modifier.weight(1f))
+                NowPlayingDetails(slots, lyricLine, Modifier.weight(1f))
             }
         } else {
-            val artworkSize = min(maxWidth, maxHeight - StackedDetailsHeight).coerceAtLeast(0.dp)
+            val detailsHeight =
+                StackedDetailsHeight + if (lyricLine != null) lyricLineSpace(hasRoom = true) + MainPaneRowGap else 0.dp
+            val artworkSize = min(maxWidth, maxHeight - detailsHeight).coerceAtLeast(0.dp)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(MainPaneRowGap, Alignment.CenterVertically),
             ) {
                 slots.artwork(Modifier.size(artworkSize))
-                NowPlayingDetails(slots, Modifier.fillMaxWidth())
+                NowPlayingDetails(slots, lyricLine, Modifier.fillMaxWidth())
             }
         }
     }
@@ -153,10 +160,12 @@ private fun WideMainPane(
 @Composable
 private fun NowPlayingDetails(
     slots: NowPlayingSlots,
+    lyricLine: (@Composable (Modifier) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(MainPaneRowGap)) {
         slots.header(Modifier)
+        lyricLine?.invoke(Modifier)
         slots.progress(Modifier)
         slots.controls(Modifier)
         slots.actions(Modifier)

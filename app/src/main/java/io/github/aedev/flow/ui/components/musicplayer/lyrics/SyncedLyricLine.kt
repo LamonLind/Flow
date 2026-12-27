@@ -4,11 +4,15 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,18 +27,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.ResolvedTextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
@@ -45,6 +53,7 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.lyrics.LyricsEntry
 import io.github.aedev.flow.data.lyrics.LyricsUtils
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
+import io.github.aedev.flow.ui.components.shared.LocalMarqueeEnabled
 import io.github.aedev.flow.ui.utils.rememberAnimationsEnabled
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -55,6 +64,9 @@ internal const val SYNCED_LINE_UNSUNG_ALPHA = 0.45f
 /** [LyricsUtils.findCurrentLineIndex] moves to a line this early, so the wait ends when it does. */
 private const val LINE_LEAD_MS = 300L
 private const val MIN_WAIT_MS = 50L
+private const val MARQUEE_REPEAT_DELAY_MS = 1_000
+private const val MARQUEE_INITIAL_DELAY_MS = 700
+private val MARQUEE_VELOCITY = 30.dp
 
 /** A sung line stays up this long after its last word before an instrumental clears it. */
 private const val GAP_HOLD_MS = 1_000L
@@ -69,6 +81,11 @@ internal data class SyncedLines(
     val lines: List<LyricsEntry>,
     val offsetMs: Long,
 )
+
+internal fun findExactLyricLineIndex(
+    lines: List<LyricsEntry>,
+    positionMs: Long,
+): Int = lines.indexOfLast { it.time <= positionMs }
 
 /**
  * When the line at [index] stops showing before the next one starts: at once for a blank break
@@ -88,12 +105,12 @@ internal fun lyricGapStartMs(
 
 /**
  * The line being sung, filled word by word by [KaraokeLine] like the lyrics sheet. It wakes only
- * when the line changes; [positionKey] moves with the player's once-a-second position, so a seek is
- * picked up within a second. Nothing runs while [active] is false or the activity is stopped: the
+ * when the line changes; [positionKey] follows the player's isolated position flow. Nothing runs
+ * while [active] is false or the activity is stopped: the
  * line stays as it was, drawn still, and the word fill runs only while music plays.
  *
  * [clearInGaps] shows [empty] during instrumentals instead of holding the last line, and
- * [singleLine] cuts a long line to one row with an ellipsis.
+ * [singleLine] keeps a line on one row; [marquee] scrolls it when it does not fit.
  */
 @Composable
 internal fun SyncedLyricLine(
@@ -107,6 +124,10 @@ internal fun SyncedLyricLine(
     active: Boolean = true,
     clearInGaps: Boolean = false,
     singleLine: Boolean = false,
+    lineLevelHighlight: Boolean = false,
+    marquee: Boolean = false,
+    slideOnChange: Boolean = false,
+    exactLineTiming: Boolean = false,
     contentAlignment: Alignment = Alignment.BottomStart,
     animation: LyricsAnimationChoice = rememberLyricsAnimationChoice(),
     // Whether a line shows rather than [empty], for a caller that gives up the line's room between lines.
@@ -118,16 +139,25 @@ internal fun SyncedLyricLine(
     val shown = lifecycle.isAtLeast(Lifecycle.State.STARTED)
     val running = active && shown
     var index by remember(lyrics) { mutableIntStateOf(-1) }
-    LaunchedEffect(lyrics, isPlaying, positionKey, running, clearInGaps) {
+    LaunchedEffect(lyrics, isPlaying, positionKey, running, clearInGaps, exactLineTiming) {
         // Hidden, the line is left as it was; it catches up the moment it can be seen again.
         if (!running) return@LaunchedEffect
         while (true) {
             val lyricTime = EnhancedMusicPlayerManager.getCurrentPosition() + lyrics.offsetMs
-            val current = LyricsUtils.findCurrentLineIndex(lines, lyricTime)
+            val current =
+                if (exactLineTiming) {
+                    findExactLyricLineIndex(lines, lyricTime)
+                } else {
+                    LyricsUtils.findCurrentLineIndex(lines, lyricTime)
+                }
             val gapStart = if (clearInGaps) lyricGapStartMs(lines, current) else null
             index = if (gapStart != null && lyricTime >= gapStart) -1 else current
             if (!isPlaying) break
-            val nextLine = lines.getOrNull(current + 1)?.time?.minus(LINE_LEAD_MS)
+            val nextLine =
+                lines
+                    .getOrNull(current + 1)
+                    ?.time
+                    ?.minus(if (exactLineTiming) 0L else LINE_LEAD_MS)
             val wake = listOfNotNull(nextLine, gapStart?.takeIf { it > lyricTime }).minOrNull() ?: break
             delay((wake - lyricTime).coerceAtLeast(MIN_WAIT_MS))
         }
@@ -137,11 +167,27 @@ internal fun SyncedLyricLine(
     LaunchedEffect(sung) { currentOnSungChange(sung) }
     val motionEnabled = rememberAnimationsEnabled()
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+    val marqueeRunning = marquee && isPlaying && running && LocalMarqueeEnabled.current
     AnimatedContent(
         targetState = index,
         // Unclipped: vowel signs above the line box (Devanagari) and lifted sung words were cut off for
         // as long as each change ran (#2044).
-        transitionSpec = { (fadeIn(fade) togetherWith fadeOut(fade)) using SizeTransform(clip = false) },
+        transitionSpec = {
+            val enter =
+                if (slideOnChange) {
+                    slideInVertically(animationSpec = spatial) { it / 3 } + fadeIn(fade)
+                } else {
+                    fadeIn(fade)
+                }
+            val exit =
+                if (slideOnChange) {
+                    slideOutVertically(animationSpec = spatial) { -it / 3 } + fadeOut(fade)
+                } else {
+                    fadeOut(fade)
+                }
+            (enter togetherWith exit) using SizeTransform(clip = false)
+        },
         modifier = modifier,
         contentAlignment = contentAlignment,
         label = "syncedLyricLine",
@@ -151,15 +197,41 @@ internal fun SyncedLyricLine(
             empty()
             return@AnimatedContent
         }
+        if (lineLevelHighlight && line.words.isNullOrEmpty()) {
+            val lineColor = if (shownIndex == index) sungColor else unsungColor
+            if (singleLine && marquee) {
+                MarqueeLyricContent(line.text, style, marqueeRunning) { contentModifier ->
+                    Text(
+                        text = line.text,
+                        style = style,
+                        color = lineColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip,
+                        modifier = contentModifier,
+                    )
+                }
+            } else {
+                Text(
+                    text = line.text,
+                    style = style,
+                    color = lineColor,
+                    maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                    softWrap = !singleLine,
+                    overflow = TextOverflow.Clip,
+                )
+            }
+            return@AnimatedContent
+        }
         val nextTime = lines.getOrNull(shownIndex + 1)?.time
         val words =
             remember(line, nextTime) {
                 line.words
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { splitTrailingHyphenWord(sanitizeWordTimestamps(it)).first }
-                    ?: synthesizeWordTimings(line.text, line.time, nextTime)
+                    ?: if (lineLevelHighlight) emptyList() else synthesizeWordTimings(line.text, line.time, nextTime)
             }
-        val karaoke: @Composable (String) -> Unit = { text ->
+        val karaoke: @Composable (String, Modifier) -> Unit = { text, karaokeModifier ->
             KaraokeLine(
                 text = text,
                 words = words,
@@ -172,22 +244,66 @@ internal fun SyncedLyricLine(
                 syncOffsetMs = lyrics.offsetMs,
                 positionProvider = EnhancedMusicPlayerManager::getCurrentPosition,
                 motionEnabled = motionEnabled,
+                modifier = karaokeModifier,
                 animationStyle = animation.style,
                 glow = animation.glow,
             )
         }
         val repeat = remember(lines, shownIndex) { lyricRepeatCount(lines, shownIndex) }
         if (repeat > 1) {
-            RepeatedLine(line.text, stringResource(R.string.lyrics_repeat_count, repeat), style, unsungColor, singleLine, karaoke)
+            RepeatedLine(line.text, stringResource(R.string.lyrics_repeat_count, repeat), style, unsungColor, singleLine) { text ->
+                karaoke(text, Modifier)
+            }
+        } else if (singleLine && marquee) {
+            MarqueeLyricContent(line.text, style, marqueeRunning) { contentModifier ->
+                karaoke(line.text, contentModifier)
+            }
         } else if (singleLine) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val measurer = rememberTextMeasurer()
                 val widthPx = constraints.maxWidth
                 val fitted = remember(line.text, widthPx, style) { fitOneRow(measurer, line.text, style, widthPx) }
-                karaoke(fitted)
+                karaoke(fitted, Modifier)
             }
         } else {
-            karaoke(line.text)
+            karaoke(line.text, Modifier)
+        }
+    }
+}
+
+@Composable
+private fun MarqueeLyricContent(
+    text: String,
+    style: TextStyle,
+    enabled: Boolean,
+    content: @Composable (Modifier) -> Unit,
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().clipToBounds()) {
+        val measurer = rememberTextMeasurer()
+        val widthPx =
+            remember(text, style) {
+                measurer
+                    .measure(text, style, maxLines = 1, softWrap = false)
+                    .size.width
+            }
+        val density = LocalDensity.current
+        val contentWidth = maxOf(maxWidth, with(density) { widthPx.toDp() })
+        val marqueeModifier =
+            if (enabled && widthPx > constraints.maxWidth) {
+                Modifier.basicMarquee(
+                    iterations = Int.MAX_VALUE,
+                    repeatDelayMillis = MARQUEE_REPEAT_DELAY_MS,
+                    initialDelayMillis = MARQUEE_INITIAL_DELAY_MS,
+                    velocity = MARQUEE_VELOCITY,
+                )
+            } else {
+                Modifier
+            }
+        Box(
+            modifier = Modifier.requiredWidth(contentWidth).then(marqueeModifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            content(Modifier.fillMaxWidth())
         }
     }
 }
