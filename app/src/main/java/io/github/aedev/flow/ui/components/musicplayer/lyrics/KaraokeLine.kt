@@ -250,10 +250,6 @@ internal fun KaraokeLine(
                 }
             }
 
-            internal fun karaokeLayoutWidth(
-                maxWidth: Int,
-                naturalTextWidth: Int,
-            ): Int = if (maxWidth == Constraints.Infinity) naturalTextWidth else maxWidth
         val cadenceInk =
             remember(sungColor, unsungColor, feather, glows, letterMotion) {
                 if (!cadence) {
@@ -272,6 +268,7 @@ internal fun KaraokeLine(
                     )
                 }
             }
+
         val frame = remember { CadenceFrame() }
         val anchor =
             remember(layout, style) {
