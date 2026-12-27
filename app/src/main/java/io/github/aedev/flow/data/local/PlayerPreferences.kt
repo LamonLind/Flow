@@ -254,6 +254,7 @@ class PlayerPreferences(
         val PREFERRED_LYRICS_PROVIDER = stringPreferencesKey("preferred_lyrics_provider")
         val LYRICS_PROVIDER_ORDER = stringPreferencesKey("lyrics_provider_order")
         val LYRICS_TEXT_ALIGN = stringPreferencesKey("lyrics_text_align")
+        val INLINE_LYRICS_TEXT_SIZE = floatPreferencesKey("inline_lyrics_text_size")
         val LYRICS_SHOW_TRANSLATION = booleanPreferencesKey("lyrics_show_translation")
         val LYRICS_SHOW_ROMANIZATION = booleanPreferencesKey("lyrics_show_romanization")
         val LYRICS_ON_LOCK_SCREEN = booleanPreferencesKey("lyrics_on_lock_screen")
@@ -6080,6 +6081,21 @@ class PlayerPreferences(
     suspend fun setLyricsTextAlign(align: String) {
         context.playerPreferencesDataStore.edit { preferences ->
             preferences[Keys.LYRICS_TEXT_ALIGN] = align
+        }
+    }
+
+    val inlineLyricsTextSize: Flow<Float> =
+        context.playerPreferencesDataStore.data
+            .map { preferences ->
+                normalizeInlineLyricsTextSize(
+                    preferences[Keys.INLINE_LYRICS_TEXT_SIZE] ?: DEFAULT_INLINE_LYRICS_TEXT_SIZE,
+                )
+            }.distinctUntilChanged()
+
+    suspend fun adjustInlineLyricsTextSize(steps: Int) {
+        context.playerPreferencesDataStore.edit { preferences ->
+            val current = preferences[Keys.INLINE_LYRICS_TEXT_SIZE] ?: DEFAULT_INLINE_LYRICS_TEXT_SIZE
+            preferences[Keys.INLINE_LYRICS_TEXT_SIZE] = stepInlineLyricsTextSize(current, steps)
         }
     }
 

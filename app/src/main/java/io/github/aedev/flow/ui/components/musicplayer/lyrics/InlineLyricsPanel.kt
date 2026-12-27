@@ -10,12 +10,14 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +50,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.local.DEFAULT_INLINE_LYRICS_TEXT_SIZE
+import io.github.aedev.flow.data.local.MAX_INLINE_LYRICS_TEXT_SIZE
+import io.github.aedev.flow.data.local.MIN_INLINE_LYRICS_TEXT_SIZE
 import io.github.aedev.flow.data.lyrics.LyricsEntry
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.ui.theme.ensureContrastOn
@@ -75,9 +80,6 @@ internal const val DEFAULT_LYRICS_TEXT_SIZE = 36f
 /** For the full-screen lyrics on a tablet, where the default reads small from arm's length. */
 internal const val LARGE_LYRICS_TEXT_SIZE = 44f
 
-/** For the wide player's side pane, which is narrower than a phone. */
-internal const val PANE_LYRICS_TEXT_SIZE = 30f
-
 @Composable
 internal fun InlineLyricsPanel(
     lyrics: String?,
@@ -100,6 +102,7 @@ internal fun InlineLyricsPanel(
     // singer takes its hue. Null keeps the accent as given.
     backdropColor: Color? = null,
     baseTextSize: Float = DEFAULT_LYRICS_TEXT_SIZE,
+    onInlineTextSizeAdjust: ((Int) -> Unit)? = null,
     display: LyricsDisplayOptions = LyricsDisplayOptions(),
     modifier: Modifier = Modifier,
 ) {
@@ -443,6 +446,16 @@ internal fun InlineLyricsPanel(
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 24.dp),
         )
+        if (onInlineTextSizeAdjust != null) {
+            InlineLyricsTextSizeControls(
+                textSize = baseTextSize,
+                onAdjust = onInlineTextSizeAdjust,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 8.dp, end = 8.dp),
+            )
+        }
         LyricsProviderLabel(
             providerName = providerName,
             accent = expressiveAccent,
@@ -451,6 +464,46 @@ internal fun InlineLyricsPanel(
                     .align(Alignment.TopCenter)
                     .padding(top = 38.dp),
         )
+    }
+}
+
+@Composable
+private fun InlineLyricsTextSizeControls(
+    textSize: Float,
+    onAdjust: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier) {
+        val decreaseDescription = stringResource(R.string.inline_lyrics_text_size_decrease)
+        IconButton(
+            enabled = textSize > MIN_INLINE_LYRICS_TEXT_SIZE,
+            onClick = { onAdjust(-1) },
+            modifier =
+                Modifier.semantics {
+                    contentDescription = decreaseDescription
+                },
+        ) {
+            Text(
+                text = "−",
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+        val increaseDescription = stringResource(R.string.inline_lyrics_text_size_increase)
+        IconButton(
+            enabled = textSize < MAX_INLINE_LYRICS_TEXT_SIZE,
+            onClick = { onAdjust(1) },
+            modifier =
+                Modifier.semantics {
+                    contentDescription = increaseDescription
+                },
+        ) {
+            Text(
+                text = "+",
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }
 

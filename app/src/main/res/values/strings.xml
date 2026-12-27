@@ -1410,6 +1410,8 @@
     <!-- Lyrics Provider -->
     <string name="lyrics_provider_title">Lyrics Provider</string>
     <string name="lyrics_provider_subtitle">Choose your preferred source for song lyrics</string>
+    <string name="inline_lyrics_text_size_decrease">Decrease inline lyrics text size</string>
+    <string name="inline_lyrics_text_size_increase">Increase inline lyrics text size</string>
     <plurals name="lyrics_providers_enabled">
         <item quantity="one">%1$d / %2$d provider enabled</item>
         <item quantity="other">%1$d / %2$d providers enabled</item>

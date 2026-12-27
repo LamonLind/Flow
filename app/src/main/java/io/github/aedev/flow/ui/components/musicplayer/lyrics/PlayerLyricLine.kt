@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextUnit
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -48,11 +49,14 @@ internal fun PlayerLyricLine(
     singleLineMarquee: Boolean = false,
     slideOnChange: Boolean = false,
     textAlign: TextAlign = TextAlign.Start,
+    fontSize: TextUnit? = null,
     minHeight: Dp = PlayerLyricLineMinHeight,
     onSungChange: (Boolean) -> Unit = {},
 ) {
+    val titleStyle = MaterialTheme.typography.titleMedium
     val style =
-        MaterialTheme.typography.titleMedium.copy(
+        titleStyle.copy(
+            fontSize = fontSize ?: titleStyle.fontSize,
             fontWeight = FontWeight.Bold,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
             textAlign = textAlign,
